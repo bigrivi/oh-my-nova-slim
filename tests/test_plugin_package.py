@@ -1,0 +1,79 @@
+"""Static consistency tests for the oh-my-nova-slim plugin package.
+
+Pure static checks (stdlib + pytest only): JSON/TOML/markdown files are read
+as text, never imported or executed. plugin.py runs only inside the Nova
+process (Nova injects the registration ctx), so tests assert on its source
+text instead of importing it.
+"""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+READ_ONLY_KEYS = {"explorer", "oracle", "observer"}
+FULL_KEYS = {"fixer", "designer"}
+
+# Six-iron-law keywords (orchestration.md must contain every one).
+ORCHESTRATOR_KEYWORDS = [
+    "mutually exclusive",
+    "self-contained",
+    "path:line",
+    "same sub-session",
+    "final check",
+    "verbatim",
+]
+
+
+def _agents() -> list[dict]:
+    data = json.loads((REPO_ROOT / "agents.json").read_text(encoding="utf-8"))
+    assert isinstance(data["agents"], list)
+    return data["agents"]
+
+
+def test_every_agent_has_nonempty_identity() -> None:
+    """Every agents.json key owns a non-empty agents/<key>/IDENTITY.md."""
+    for agent in _agents():
+        identity = REPO_ROOT / "agents" / agent["key"] / "IDENTITY.md"
+        assert identity.is_file(), f"{agent['key']} lacks IDENTITY.md"
+        assert identity.read_text(encoding="utf-8").strip(), (
+            f"{agent['key']} IDENTITY.md is empty"
+        )
+
+
+def test_postures_match_roles() -> None:
+    """explorer/oracle/observer are read_only; fixer/designer are full."""
+    postures = {a["key"]: a["posture"] for a in _agents()}
+    assert set(postures) == READ_ONLY_KEYS | FULL_KEYS
+    for key in READ_ONLY_KEYS:
+        assert postures[key] == "read_only", key
+    for key in FULL_KEYS:
+        assert postures[key] == "full", key
+
+
+def test_plugin_toml_parses_with_name_version_enabled() -> None:
+    """plugin.toml parses and carries name/version plus enabled=true."""
+    with open(REPO_ROOT / "plugin.toml", "rb") as f:
+        meta = tomllib.load(f)
+    assert meta["name"]
+    assert meta["version"]
+    assert meta["enabled"] is True
+
+
+def test_orchestration_md_has_six_iron_laws() -> None:
+    """orchestration.md is non-empty and holds the six-iron-law keywords."""
+    text = (REPO_ROOT / "orchestration.md").read_text(encoding="utf-8")
+    assert text.strip()
+    for keyword in ORCHESTRATOR_KEYWORDS:
+        assert keyword in text, f"orchestration.md lacks keyword: {keyword}"
+
+
+def test_plugin_py_declares_register_and_specs() -> None:
+    """plugin.py declares def register(ctx) and imports the spec types."""
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    assert "def register(ctx)" in text
+    for name in ("AgentSpec", "SkillSpec", "PromptSection"):
+        assert name in text, f"plugin.py never imports {name}"

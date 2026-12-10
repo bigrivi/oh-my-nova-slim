@@ -1,0 +1,45 @@
+{
+  "_note": "AgentSpec roster for the Nova plugin loader (consumed by plugin.py). Each agent's behavior comes from agents/<key>/IDENTITY.md, its tool boundary comes from posture (read_only roles get Nova's read-only toolset automatically; full roles get the full set), and its place in the hierarchy comes from parents. Model choice is intentionally absent: Nova v1 has no preset routing, so the user picks the model when selecting an agent (see docs/nova-gaps.md gap 2).",
+  "agents": [
+    {
+      "key": "explorer",
+      "name": "Explorer",
+      "description": "Read-only recon: quickly map code structure and call chains before acting; evidence out, no code, no verdicts.",
+      "posture": "read_only",
+      "tools": null,
+      "parents": ["main"]
+    },
+    {
+      "key": "oracle",
+      "name": "Oracle",
+      "description": "Read-only architecture advice: weigh options and risks on explorer evidence; advice out, no code, no fresh recon beyond verification.",
+      "posture": "read_only",
+      "tools": null,
+      "parents": ["main"]
+    },
+    {
+      "key": "fixer",
+      "name": "Fixer",
+      "description": "The only code writer: edit exactly per brief and verify with tests; never dispatch sub-tasks, escalate on out-of-scope findings.",
+      "posture": "full",
+      "tools": null,
+      "parents": ["main"]
+    },
+    {
+      "key": "designer",
+      "name": "Designer",
+      "description": "UI ownership and implementation: interface layer only, never business logic or data layers; never dispatch sub-tasks.",
+      "posture": "full",
+      "tools": null,
+      "parents": ["main"]
+    },
+    {
+      "key": "observer",
+      "name": "Observer",
+      "description": "Visual read-only acceptance: judge rendered output and screenshots item by item; change nothing.",
+      "posture": "read_only",
+      "tools": null,
+      "parents": ["main"]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+# oh-my-nova-slim
+
+A Nova plugin (the Nova counterpart of
+[oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)):
+an orchestrator main-agent playbook + five specialist sub-agent identities
++ two reusable skills, registered through the Nova v1 plugin loader.
+
+Nothing in the Nova repo is touched — this directory is the plugin package;
+installing it only copies this directory into the `$NOVA_HOME` plugin tree.
+
+## What it registers
+
+- **orchestrator** (`orchestration.md`): the main-agent orchestration
+  playbook — Role / Workflow / Communication — enforcing the six iron laws:
+  parallel lanes with mutually exclusive write domains, self-contained briefs
+  (pass `path:line`, never paste full files), resume the same sub-session on
+  failure, summary != evidence (always re-read artifacts), a single final check
+  after reconcile, user words verbatim. Loaded as a prompt section at
+  slot `after_identity` (order 100).
+- **specialist sub-agents** (`agents.json` + `agents/<key>/IDENTITY.md`):
+  explorer (read-only recon) / oracle (read-only architecture advice) /
+  fixer (the only code writer) / designer (UI) / observer (visual, read-only).
+  Each agent's behavior comes from its `IDENTITY.md`, its tool boundary from
+  `posture` (`read_only` roles get Nova's read-only toolset automatically;
+  `full` roles get the full set), and its place in the hierarchy from
+  `parents` (all are children of `main`).
+- **skills** (`skills/`): `deepwork` (multi-pass progress + reconcile per pass),
+  `verification-planning` (define evidence paths before starting work).
+
+Model choice is intentionally absent from `agents.json`: Nova v1 has no preset
+routing, so you pick the model when selecting an agent (explorer lightweight /
+oracle strong-reasoning / fixer strong-code as verbal guidance).
+See [docs/nova-gaps.md](docs/nova-gaps.md).
+
+## Install
+
+Requirements: a Nova build with the v1 plugin loader. No third-party
+dependencies; the package itself is static files only.
+
+```bash
+# Preferred: the Nova CLI copies the directory into $NOVA_HOME/plugins/
+nova plugins install oh-my-nova-slim
+
+# Manual equivalent
+cp -r oh-my-nova-slim "$NOVA_HOME/plugins/"
+```
+
+Then restart Nova (or trigger a plugin reload), and **open a new session**:
+the prompt roster is frozen per session, so the orchestrator section and the
+agent roster only take effect in sessions started after install.
+
+To upgrade, re-run `nova plugins install oh-my-nova-slim --force`. To uninstall,
+`nova plugins remove oh-my-nova-slim` (add `--keep-db` to keep the seeded agent
+rows). `nova plugins list` shows what is installed.
+
+## Directory tour
+
+```text
+oh-my-nova-slim/
+  plugin.toml                  Plugin manifest (name/version/enabled)
+  plugin.py                    The only code entry point: def register(ctx)
+  agents.json                  Five agent declarations (AgentSpec fields)
+  agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
+  orchestration.md             Main-agent orchestration playbook + six iron laws
+  skills/*/SKILL.md            deepwork, verification-planning
+  tests/test_plugin_package.py Static consistency tests (stdlib + pytest)
+  docs/nova-gaps.md            Capability gaps Nova still needs (status/impact/fix/workaround)
+```
+
+## Verify
+
+```bash
+uv run --with pytest pytest -q  # or: python3 -m pytest -q, with pytest available
+```
