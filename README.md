@@ -26,6 +26,11 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   `parents` (all are children of `main`).
 - **skills** (`skills/`): `deepwork` (multi-pass progress + reconcile per pass),
   `verification-planning` (define evidence paths before starting work).
+- **delegate_lanes tool** (`write_scope.py` + `plugin.py`): one call declares
+  several lanes (per-lane target/task/write_scope); the tool rejects the whole
+  batch with zero dispatch when two write scopes overlap, then submits each
+  lane as an independent background sub-agent task. Main agent only; requires
+  a Nova build with P2 `ctx.register_tool` support.
 
 Model choice is intentionally absent from `agents.json`: Nova v1 has no preset
 routing, so you pick the model when selecting an agent (explorer lightweight /
@@ -34,7 +39,8 @@ See [docs/nova-gaps.md](docs/nova-gaps.md).
 
 ## Install
 
-Requirements: a Nova build with the v1 plugin loader. No third-party
+Requirements: a Nova build with the v1 plugin loader plus P2 `ctx.register_tool`
+support (needed for the bundled `delegate_lanes` tool). No third-party
 dependencies; the package itself is static files only.
 
 ```bash
@@ -59,6 +65,7 @@ rows). `nova plugins list` shows what is installed.
 oh-my-nova-slim/
   plugin.toml                  Plugin manifest (name/version/enabled)
   plugin.py                    The only code entry point: def register(ctx)
+  write_scope.py               Write-scope overlap check + LANES_SCHEMA (stdlib only)
   agents.json                  Five agent declarations (AgentSpec fields)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws

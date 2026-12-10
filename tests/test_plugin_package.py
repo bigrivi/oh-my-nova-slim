@@ -77,3 +77,18 @@ def test_plugin_py_declares_register_and_specs() -> None:
     assert "def register(ctx)" in text
     for name in ("AgentSpec", "SkillSpec", "PromptSection"):
         assert name in text, f"plugin.py never imports {name}"
+
+
+def test_plugin_py_registers_delegate_lanes_tool() -> None:
+    """plugin.py registers the delegate_lanes tool via write_scope (static)."""
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    for token in ("register_tool", "ToolSpec", "delegate_lanes", "write_scope"):
+        assert token in text, f"plugin.py lacks {token}"
+
+
+def test_write_scope_module_exists_with_finder() -> None:
+    """write_scope.py exists and defines find_write_conflict (static)."""
+    path = REPO_ROOT / "write_scope.py"
+    assert path.is_file(), "write_scope.py is missing"
+    text = path.read_text(encoding="utf-8")
+    assert "def find_write_conflict" in text

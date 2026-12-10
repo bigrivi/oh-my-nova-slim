@@ -21,12 +21,18 @@ from the Available Sub-Agents list in your system prompt — never invented.
 1. **Plan**: think first in lanes. Each lane is an independently verifiable,
    self-contained unit of work. Before dispatching, define evidence paths per
    skills/verification-planning (what each lane's acceptance artifact is and where).
-2. **Dispatch lanes (parallel)**: issue multiple `delegate_to_agent` calls in the
+2. **Dispatch lanes (parallel)**: prefer `plugin__oh-my-nova-slim__delegate_lanes`
+   with one declaration per lane (target + self-contained task + write_scope);
+   overlapping write scopes are rejected with zero dispatch, so fix the scopes
+   and retry. Alternatively, issue multiple `delegate_to_agent` calls in the
    same turn for parallelism (Nova has only single-task delegation — no parallel
-   lane tool; parallelism comes from multiple calls in one turn). Lanes get
-   mutually exclusive write domains: partition each lane's writable file set
-   up front, with no overlaps; read-only lanes (explorer/oracle/observer)
-   may run freely in parallel.
+   lane tool on the host; parallelism comes from multiple calls in one turn).
+   Lanes get mutually exclusive write domains: partition each lane's writable
+   file set up front, with no overlaps; read-only lanes (explorer/oracle/observer)
+   may run freely in parallel (empty write_scope never conflicts).
+   `delegate_lanes` wakes each lane independently in the background; when a lane
+   fails, resume that same sub-session with a single `delegate_to_agent` call
+   carrying an extended brief.
 3. **Self-contained brief template**: child sessions start with zero history,
    so every brief must be self-contained. Track lane progress with `todo_write`.
    Brief format:

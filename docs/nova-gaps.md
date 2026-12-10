@@ -73,26 +73,31 @@
 - **Current state**: partial — discovery solved, live reload still missing;
   both the README and the install flow say "open a new session".
 
-## Gap 5: No parallel-lane orchestration tool/executor — PARTIAL
+## Gap 5: Parallel-lane orchestration — COVERED by this plugin's delegate_lanes tool
 
-- **Nova status quo**: only single-task delegation via `delegate_to_agent`
-  (`nova/tools/delegate.py:55` — background submit through
+- **Nova status quo**: the host still provides only single-task delegation via
+  `delegate_to_agent` (`nova/tools/delegate.py:55` — background submit through
   `BackgroundTaskManager`, isolated child sessions via
   `SessionManager.create_child_session` (`nova/session/manager.py:69`),
   auto-wake delivery back to the parent); `nova/tasks/executors/` holds only
   `code_run / subagent / scheduled / shell` (glob-confirmed) — no
   `orchestration.py`, no lane concept (grep for `lane|orchestration` there
-  returns zero hits).
-- **Impact on this repo**: the orchestrator's "parallel lanes" can only be
-  achieved by issuing multiple `delegate_to_agent` calls in the same turn;
-  write-domain mutual exclusion is a prompt constraint with no runtime isolation.
-  The plugin shape registers agents and prompts but adds no executor.
-- **Suggested fix**: add `nova/tasks/executors/orchestration.py` later:
-  declare several lanes in one call (per-lane write-domain declarations +
-  exclusivity checks + resume-the-same-sub-session retries for failed lanes).
-- **Current state**: partial — `orchestration.md` encodes "multiple delegates
-  in the same turn + pre-partitioned mutually exclusive write domains" as a
-  workflow iron law; `todo_write` tracks each lane's progress.
+  returns zero hits). Lane orchestration therefore lives in this plugin, and
+  it requires a Nova build with P2 `ctx.register_tool` support.
+- **Impact on this repo**: the orchestrator's "parallel lanes" are dispatched
+  through the bundled `plugin__oh-my-nova-slim__delegate_lanes` tool: one call
+  declares several lanes (per-lane write-scope declarations + exclusivity
+  precheck with zero dispatch on overlap + independent background submit per
+  lane). Failed lanes still resume via single `delegate_to_agent` calls to the
+  same sub-session.
+- **Suggested fix**: no host change strictly required now; a future
+  `nova/tasks/executors/orchestration.py` could move the lane concept into the
+  host.
+- **Current state**: covered by this plugin — `write_scope.py`
+  (`find_write_conflict` + `LANES_SCHEMA`) plus the `delegate_lanes` tool
+  registered in `plugin.py`; `orchestration.md` step 2 prefers it over issuing
+  multiple `delegate_to_agent` calls in the same turn; `todo_write` tracks
+  each lane's progress.
 
 ## Gap 6: No loop guard (repeated identical tool calls are never intercepted) — AS BEFORE
 
