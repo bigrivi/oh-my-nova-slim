@@ -3,7 +3,7 @@
 A Nova plugin (the Nova counterpart of
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)):
 an orchestrator main-agent playbook + five specialist sub-agent identities
-+ two reusable skills, registered through the Nova v1 plugin loader.
++ six reusable skills, registered through the Nova v1 plugin loader.
 
 Nothing in the Nova repo is touched — this directory is the plugin package;
 installing it only copies this directory into the `$NOVA_HOME` plugin tree.
@@ -24,7 +24,10 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   `posture` (`read_only` roles get Nova's read-only toolset automatically;
   `full` roles get the full set), and its place in the hierarchy from
   `parents` (all are children of `main`).
-- **skills** (`skills/`): `deepwork` (multi-pass progress + reconcile per pass),
+- **skills** (`skills/`): `clonedeps` (clone dependency sources for inspection),
+  `codemap` (hierarchical repo maps + root atlas), `deepwork` (multi-pass
+  progress + reconcile per pass), `simplify` (behavior-preserving cleanup),
+  `step-back` (re-derive approach from principles when stuck),
   `verification-planning` (define evidence paths before starting work).
 - **delegate_lanes tool** (`write_scope.py` + `plugin.py`): one call declares
   several lanes (per-lane target/task/write_scope); the tool rejects the whole
@@ -69,7 +72,8 @@ oh-my-nova-slim/
   agents.json                  Five agent declarations (AgentSpec fields)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws
-  skills/*/SKILL.md            deepwork, verification-planning
+  skills/*/SKILL.md            clonedeps, codemap, deepwork, simplify,
+                                 step-back, verification-planning
   tests/test_plugin_package.py Static consistency tests (stdlib + pytest)
   docs/nova-gaps.md            Capability gaps Nova still needs (status/impact/fix/workaround)
 ```

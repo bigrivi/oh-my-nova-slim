@@ -86,6 +86,35 @@ def test_plugin_py_registers_delegate_lanes_tool() -> None:
         assert token in text, f"plugin.py lacks {token}"
 
 
+def test_plugin_py_registers_all_six_skills() -> None:
+    """plugin.py register_skill list covers all six skills (static)."""
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    for name in (
+        "clonedeps",
+        "codemap",
+        "deepwork",
+        "simplify",
+        "step-back",
+        "verification-planning",
+    ):
+        assert name in text, f"plugin.py never registers skill: {name}"
+
+
+def test_every_skill_has_nonempty_skill_md() -> None:
+    """Every registered skill owns a non-empty skills/<name>/SKILL.md."""
+    for name in (
+        "clonedeps",
+        "codemap",
+        "deepwork",
+        "simplify",
+        "step-back",
+        "verification-planning",
+    ):
+        path = REPO_ROOT / "skills" / name / "SKILL.md"
+        assert path.is_file(), f"{name} lacks SKILL.md"
+        assert path.read_text(encoding="utf-8").strip(), f"{name} SKILL.md is empty"
+
+
 def test_write_scope_module_exists_with_finder() -> None:
     """write_scope.py exists and defines find_write_conflict (static)."""
     path = REPO_ROOT / "write_scope.py"

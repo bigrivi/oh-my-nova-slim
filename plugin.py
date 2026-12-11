@@ -109,7 +109,14 @@ def register(ctx):
             )
         )
     # 3. Skills.
-    for name in ("deepwork", "verification-planning"):
+    for name in (
+        "clonedeps",
+        "codemap",
+        "deepwork",
+        "simplify",
+        "step-back",
+        "verification-planning",
+    ):
         ctx.register_skill(SkillSpec(name=name, source_dir=HERE / "skills" / name))
     # 4. Parallel-lane dispatch tool (main agent only).
     _, lanes_schema = _load_write_scope()
