@@ -78,6 +78,155 @@ async def _delegate_lanes(lanes, **kwargs):
     )
 
 
+def _load_ast_grep():
+    """Load find_sg/build_args/parse_matches/format_* helpers by path."""
+    spec = importlib.util.spec_from_file_location(
+        "oh_my_nova_slim_tools_ast_grep", HERE / "tools_ast_grep.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _sg_fail(content: str):
+    from novakit.llm import ToolResult
+
+    return ToolResult(success=False, content=content)
+
+
+async def _ast_grep_search(**kwargs):
+    from novakit.llm import ToolResult
+
+    mod = _load_ast_grep()
+    lang = kwargs.get("lang", "")
+    if lang not in mod.CLI_LANGUAGES:
+        return ToolResult(success=False, content=f"unsupported lang '{lang}'")
+    pattern = kwargs.get("pattern")
+    if not pattern:
+        return ToolResult(success=False, content="pattern is required")
+    sg = mod.find_sg()
+    if sg is None:
+        return _sg_fail(
+            "ast-grep not found; install it: "
+            "brew install ast-grep (or cargo install ast-grep)"
+        )
+    args = mod.build_args(
+        pattern,
+        lang,
+        context=kwargs.get("context") or 0,
+        globs=kwargs.get("globs"),
+        paths=kwargs.get("paths"),
+        sg=sg,
+    )
+    try:
+        import subprocess
+
+        proc = subprocess.run(
+            args, capture_output=True, text=True, timeout=mod.TIMEOUT_SECONDS
+        )
+        stdout, stderr = proc.stdout or "", proc.stderr or ""
+        if proc.returncode != 0 and not stdout.strip():
+            if "No files found" in stderr:
+                return ToolResult(success=True, content="No matches found.")
+            if stderr.strip():
+                return ToolResult(
+                    success=False, content=f"ast-grep error: {stderr.strip()[:2000]}"
+                )
+            return ToolResult(success=True, content="No matches found.")
+        truncated = None
+        if len(stdout) >= mod.MAX_OUTPUT_BYTES:
+            stdout = stdout[: mod.MAX_OUTPUT_BYTES]
+            truncated = "max_output_bytes"
+        matches = mod.parse_matches(stdout)
+        if len(matches) > mod.MAX_MATCHES:
+            truncated = truncated or "max_matches"
+        output = mod.format_search(matches, truncated)
+        if not matches:
+            hint = mod.get_empty_result_hint(pattern, lang)
+            if hint:
+                output += f"\n\n{hint}"
+        return ToolResult(success=True, content=output)
+    except FileNotFoundError as e:
+        return ToolResult(success=False, content=f"ast-grep not found: {e}")
+    except TimeoutError as e:
+        return ToolResult(success=False, content=f"ast-grep timeout: {e}")
+    except Exception as e:  # never raise; answer every announced call
+        name = type(e).__name__
+        if name == "TimeoutExpired":
+            return ToolResult(success=False, content=f"ast-grep timeout: {e}")
+        return ToolResult(success=False, content=f"ast-grep failed: {e}")
+
+
+async def _ast_grep_replace(**kwargs):
+    from novakit.llm import ToolResult
+
+    mod = _load_ast_grep()
+    lang = kwargs.get("lang", "")
+    if lang not in mod.CLI_LANGUAGES:
+        return ToolResult(success=False, content=f"unsupported lang '{lang}'")
+    pattern, rewrite = kwargs.get("pattern"), kwargs.get("rewrite")
+    if not pattern or not rewrite:
+        return ToolResult(success=False, content="pattern and rewrite are required")
+    sg = mod.find_sg()
+    if sg is None:
+        return _sg_fail(
+            "ast-grep not found; install it: "
+            "brew install ast-grep (or cargo install ast-grep)"
+        )
+    dry_run = kwargs.get("dryRun", True)
+    if dry_run is None:
+        dry_run = True
+    args = mod.build_args(
+        pattern,
+        lang,
+        rewrite=rewrite,
+        globs=kwargs.get("globs"),
+        paths=kwargs.get("paths"),
+        replace=True,
+        update_all=dry_run is False,
+        sg=sg,
+    )
+    try:
+        import subprocess
+
+        proc = subprocess.run(
+            args, capture_output=True, text=True, timeout=mod.TIMEOUT_SECONDS
+        )
+        stdout, stderr = proc.stdout or "", proc.stderr or ""
+        if proc.returncode != 0 and not stdout.strip():
+            if "No files found" in stderr:
+                return ToolResult(
+                    success=True, content="No matches found for replacement."
+                )
+            if stderr.strip():
+                return ToolResult(
+                    success=False, content=f"ast-grep error: {stderr.strip()[:2000]}"
+                )
+            return ToolResult(
+                success=True, content="No matches found for replacement."
+            )
+        truncated = None
+        if len(stdout) >= mod.MAX_OUTPUT_BYTES:
+            stdout = stdout[: mod.MAX_OUTPUT_BYTES]
+            truncated = "max_output_bytes"
+        matches = mod.parse_matches(stdout)
+        if len(matches) > mod.MAX_MATCHES:
+            truncated = truncated or "max_matches"
+        return ToolResult(
+            success=True, content=mod.format_replace(matches, dry_run, truncated)
+        )
+    except FileNotFoundError as e:
+        return ToolResult(success=False, content=f"ast-grep not found: {e}")
+    except TimeoutError as e:
+        return ToolResult(success=False, content=f"ast-grep timeout: {e}")
+    except Exception as e:  # never raise; answer every announced call
+        name = type(e).__name__
+        if name == "TimeoutExpired":
+            return ToolResult(success=False, content=f"ast-grep timeout: {e}")
+        return ToolResult(success=False, content=f"ast-grep failed: {e}")
+
+
 def load_agents(path: str | Path) -> list[dict]:
     """Read the AgentSpec roster from agents.json."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -130,5 +279,33 @@ def register(ctx):
             ),
             func=_delegate_lanes,
             params_schema=lanes_schema,
+        )
+    )
+    # 5. AST-aware search/replace tools (main agent only; need external sg).
+    mod = _load_ast_grep()
+    ctx.register_tool(
+        ToolSpec(
+            name="ast_grep_search",
+            description=(
+                "Search code patterns across filesystem using AST-aware "
+                "matching. Use meta-variables: $VAR (single node), $$$ "
+                "(multiple nodes). Patterns must be complete AST nodes. "
+                "Example: 'console.log($MSG)'."
+            ),
+            func=_ast_grep_search,
+            params_schema=mod.SEARCH_SCHEMA,
+        )
+    )
+    ctx.register_tool(
+        ToolSpec(
+            name="ast_grep_replace",
+            description=(
+                "Replace code patterns across filesystem with AST-aware "
+                "rewriting. Dry-run by default. Use meta-variables in "
+                "rewrite to preserve matched content. Example: "
+                "pattern='console.log($MSG)' rewrite='logger.info($MSG)'."
+            ),
+            func=_ast_grep_replace,
+            params_schema=mod.REPLACE_SCHEMA,
         )
     )

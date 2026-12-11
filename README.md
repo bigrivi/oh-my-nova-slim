@@ -34,6 +34,11 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   batch with zero dispatch when two write scopes overlap, then submits each
   lane as an independent background sub-agent task. Main agent only; requires
   a Nova build with P2 `ctx.register_tool` support.
+- **ast_grep_search / ast_grep_replace tools** (`tools_ast_grep.py` +
+  `plugin.py`): AST-aware structural search and rewrite backed by the external
+  `sg` (`ast-grep`) CLI; `replace` defaults to dry-run, only `dryRun=false`
+  passes `--update-all`. The binary is an optional dependency — when `sg` is
+  missing both tools fail fast with install instructions instead of running.
 
 Model choice is intentionally absent from `agents.json`: Nova v1 has no preset
 routing, so you pick the model when selecting an agent (explorer lightweight /
@@ -44,7 +49,10 @@ See [docs/nova-gaps.md](docs/nova-gaps.md).
 
 Requirements: a Nova build with the v1 plugin loader plus P2 `ctx.register_tool`
 support (needed for the bundled `delegate_lanes` tool). No third-party
-dependencies; the package itself is static files only.
+dependencies; the package itself is static files only. The `ast_grep_*` tools
+additionally need the external `sg` binary (`brew install ast-grep` or
+`cargo install ast-grep --locked`); without it they fail fast with install
+instructions.
 
 ```bash
 # Preferred: the Nova CLI copies the directory into $NOVA_HOME/plugins/
@@ -69,6 +77,8 @@ oh-my-nova-slim/
   plugin.toml                  Plugin manifest (name/version/enabled)
   plugin.py                    The only code entry point: def register(ctx)
   write_scope.py               Write-scope overlap check + LANES_SCHEMA (stdlib only)
+  tools_ast_grep.py            sg/ast-grep CLI wrapper: argv builder, JSON parser,
+                                 result formatters, SEARCH/REPLACE_SCHEMA (stdlib only)
   agents.json                  Five agent declarations (AgentSpec fields)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws

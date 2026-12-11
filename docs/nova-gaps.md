@@ -120,6 +120,17 @@
   criteria + a single final check, leaving little room for "aimless retries";
   no runtime mechanism yet.
 
+## Gap 8: AST structural search — COVERED by this plugin (external sg)
+
+- **Nova status quo**: no AST-aware search/rewrite tool ships with the host.
+- **Impact on this repo**: structural queries (`$VAR`/ellipsis
+  meta-variables) go through the bundled `plugin__oh-my-nova-slim__ast_grep_search`
+  and `plugin__oh-my-nova-slim__ast_grep_replace` tools, which shell out to the
+  external `sg` binary (dry-run by default; `--update-all` only on
+  `dryRun=false`).
+- **Current state**: covered when `sg` is installed; without it both tools fail
+  fast with install instructions.
+
 ## Gap 7: No council mandatory-output validation (later, out of scope)
 
 - **Nova status quo**: repo-wide grep for `council` (case-insensitive) under
