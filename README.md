@@ -39,6 +39,11 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   `sg` (`ast-grep`) CLI; `replace` defaults to dry-run, only `dryRun=false`
   passes `--update-all`. The binary is an optional dependency — when `sg` is
   missing both tools fail fast with install instructions instead of running.
+- **council tool** (`council.py` + `plugin.py`): asks several configured
+  models the same question in parallel, each answering independently, then
+  merges the answers into a structured report with a consensus verdict
+  (`unanimous`/`majority`/`split`). Main agent only; needs multiple
+  providers/models configured.
 
 Model choice is intentionally absent from `agents.json`: Nova v1 has no preset
 routing, so you pick the model when selecting an agent (explorer lightweight /
@@ -79,6 +84,8 @@ oh-my-nova-slim/
   write_scope.py               Write-scope overlap check + LANES_SCHEMA (stdlib only)
   tools_ast_grep.py            sg/ast-grep CLI wrapper: argv builder, JSON parser,
                                  result formatters, SEARCH/REPLACE_SCHEMA (stdlib only)
+  council.py                 Multi-model deliberation helpers + COUNCIL_SCHEMA
+                                 (stdlib only)
   agents.json                  Five agent declarations (AgentSpec fields)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws

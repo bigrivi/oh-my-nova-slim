@@ -144,4 +144,5 @@
   missing). Not in this round.
 - **Current state**: `tests/test_plugin_package.py` checks static consistency
   only (file presence, posture, keywords); runtime format drift is covered by
-  the orchestrator re-reading artifacts.
+  the orchestrator re-reading artifacts. Council multi-model deliberation is
+  provided by this plugin's `council` tool.

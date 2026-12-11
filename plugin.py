@@ -227,6 +227,103 @@ async def _ast_grep_replace(**kwargs):
         return ToolResult(success=False, content=f"ast-grep failed: {e}")
 
 
+def _load_council():
+    """Load council helpers from council.py by path."""
+    spec = importlib.util.spec_from_file_location(
+        "oh_my_nova_slim_council", HERE / "council.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+async def _council(**kwargs):
+    import asyncio
+
+    from novakit.llm import Done, Error, Message, ToolResult
+
+    from nova.app.runtime import build_llm
+
+    mod = _load_council()
+    question = kwargs.get("question") or ""
+    councillors = kwargs.get("councillors") or []
+    if not question.strip() or not councillors:
+        return ToolResult(
+            success=False,
+            content=(
+                "council needs a question and at least one "
+                "councillor (provider/model)"
+            ),
+        )
+
+    async def _ask(spec: str) -> tuple[str, str]:
+        parsed = mod.parse_councillor(spec)
+        if parsed is None:
+            return spec, f"ERROR: invalid councillor spec '{spec}' (want provider/model)"
+        provider, model = parsed
+        try:
+            llm = build_llm(provider, model)
+            resp = await llm.chat(
+                [Message(role="user", content=question)], model=model, stream=False
+            )
+            if isinstance(resp, Done):
+                return spec, resp.content
+            if isinstance(resp, Error):
+                return spec, f"ERROR: {resp.message or resp.content}"
+            return spec, f"ERROR: unexpected response {type(resp).__name__}"
+        except Exception as e:
+            return spec, f"ERROR: {e}"
+
+    outcomes = await asyncio.gather(
+        *[_ask(spec) for spec in councillors], return_exceptions=True
+    )
+    results: list[tuple[str, str]] = []
+    for spec, outcome in zip(councillors, outcomes):
+        if isinstance(outcome, BaseException):
+            results.append((spec, f"ERROR: {outcome}"))
+        elif isinstance(outcome, tuple):
+            results.append(outcome)
+        else:
+            results.append((spec, f"ERROR: {outcome}"))
+
+    synth = kwargs.get("synthesizer") or councillors[0]
+    parsed_synth = mod.parse_councillor(synth)
+    if parsed_synth is None:
+        return ToolResult(
+            success=False,
+            content=f"invalid synthesizer spec '{synth}' (want provider/model)",
+        )
+    try:
+        synth_provider, synth_model = parsed_synth
+        llm = build_llm(synth_provider, synth_model)
+        resp = await llm.chat(
+            [
+                Message(
+                    role="user",
+                    content=mod.build_synthesis_prompt(question, results),
+                )
+            ],
+            model=synth_model,
+            stream=False,
+        )
+    except Exception as e:
+        return ToolResult(success=False, content=f"council synthesis failed: {e}")
+    if isinstance(resp, Error):
+        return ToolResult(
+            success=False,
+            content=f"council synthesis failed: {resp.message or resp.content}",
+        )
+    if not isinstance(resp, Done):
+        return ToolResult(
+            success=False,
+            content=f"council synthesis failed: unexpected {type(resp).__name__}",
+        )
+    return ToolResult(
+        success=True, content=mod.format_council(question, results, resp.content)
+    )
+
+
 def load_agents(path: str | Path) -> list[dict]:
     """Read the AgentSpec roster from agents.json."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -307,5 +404,20 @@ def register(ctx):
             ),
             func=_ast_grep_replace,
             params_schema=mod.REPLACE_SCHEMA,
+        )
+    )
+    # 6. Council multi-model deliberation tool (main agent only).
+    council = _load_council()
+    ctx.register_tool(
+        ToolSpec(
+            name="council",
+            description=(
+                "Ask several configured models the same question in parallel, "
+                "each answering independently, then merge the answers into a "
+                "structured council report with a consensus verdict "
+                "(unanimous/majority/split); main agent only."
+            ),
+            func=_council,
+            params_schema=council.COUNCIL_SCHEMA,
         )
     )
