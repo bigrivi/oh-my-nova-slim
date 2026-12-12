@@ -46,6 +46,24 @@ Rule of thumb: discovery -> `explorer`; strategy or review -> `oracle`;
 mechanical implementation -> `fixer`; user-visible design -> `designer`;
 visual files -> `observer`.
 
+## Plan (multi-agent tasks)
+
+Complex tasks (3+ dependent steps) get a plan graph; small tasks skip it and
+use `todo_write` directly. Built-ins, always present: `plan_write` (main
+agent only), `plan_read` and `plan_update` (main + sub-agents; a sub-agent
+may only update its own step). Storage is a per-step table on the root session.
+
+- `plan_write` first: build the graph with `id` / `deps` / `write_scope` /
+  `verify` per step (`goal` + `steps` list).
+- After every wake, `plan_read`, then dispatch via `delegate_lanes` only steps
+  whose `deps` are all `done` and whose `write_scope` values do not overlap.
+- Before dispatch, mark each step `plan_update(id, "in_progress", owner="<agent>")`.
+- On lane completion `plan_update(id, "done", note="<evidence / exit code>")`;
+  on failure `plan_update(id, "blocked", note="<error>")`, then resume the same
+  sub-session via `delegate_to_agent(session_id=...)` with an extended brief.
+- Read-only lanes (explorer/oracle/observer) need no `agents.json` change:
+  the host `READ_ONLY_TOOLS` already include `plan_read`/`plan_update`.
+
 ## Workflow
 
 1. **Plan**: think first in lanes. Each lane is an independently verifiable,
@@ -74,6 +92,7 @@ visual files -> `observer`.
    Scope: <writable file list, or "read-only, write nothing">
    Acceptance: <commands + expected results, or an acceptance checklist>
    Output format: <that agent's evidence format from its IDENTITY>
+   Plan protocol: open with `plan_read` to find your step (scope + verify); close with `plan_update` (`done` with evidence, or `blocked` with the error).
    ```
 
    Always reference code as `path:line`, never paste full files.
