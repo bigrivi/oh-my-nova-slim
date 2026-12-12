@@ -47,9 +47,8 @@ async def _delegate_lanes(lanes, **kwargs):
     if session is None:
         return ToolResult(success=False, content="no active session")
     parent_key = session.agent_key or "main"
-    children = {
-        c["key"] for c in await get_default_data_source().get_child_agents(parent_key)
-    }
+    source = await get_default_data_source()
+    children = {c["key"] for c in await source.get_child_agents(parent_key)}
     for lane in lanes:
         if lane.get("target") not in children:
             return ToolResult(
