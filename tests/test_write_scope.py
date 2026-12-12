@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from write_scope import LANES_SCHEMA, find_write_conflict
+from write_scope import LANES_SCHEMA, find_write_conflict, lane_label
 
 
 def _lane(target: str, *paths: str) -> dict:
@@ -54,3 +54,23 @@ def test_lanes_schema_requires_target_and_task() -> None:
     item = LANES_SCHEMA["properties"]["lanes"]["items"]
     assert set(item["required"]) == {"target", "task"}
     assert "write_scope" in item["properties"]
+
+
+def test_lanes_schema_has_optional_step_id() -> None:
+    item = LANES_SCHEMA["properties"]["lanes"]["items"]
+    assert item["properties"]["step_id"]["type"] == "string"
+    assert "step_id" not in item["required"]
+
+
+def test_lane_label_with_step_id() -> None:
+    assert lane_label({"target": "fixer", "task": "t", "step_id": "T3"}) == "T3 fixer"
+
+
+def test_lane_label_without_step_id() -> None:
+    assert lane_label({"target": "fixer", "task": "t"}) == "lane:fixer"
+
+
+def test_lane_label_blank_step_id_falls_back() -> None:
+    assert lane_label({"target": "fixer", "task": "t", "step_id": "  "}) == (
+        "lane:fixer"
+    )

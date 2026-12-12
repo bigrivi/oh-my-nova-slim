@@ -24,7 +24,7 @@ def _load_write_scope():
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
-    return module.find_write_conflict, module.LANES_SCHEMA
+    return module.find_write_conflict, module.LANES_SCHEMA, module.lane_label
 
 
 async def _delegate_lanes(lanes, **kwargs):
@@ -35,7 +35,7 @@ async def _delegate_lanes(lanes, **kwargs):
     from nova.session.manager import get_session_manager
     from nova.tasks.manager import get_background_task_manager
 
-    find_write_conflict, _ = _load_write_scope()
+    find_write_conflict, _, lane_label = _load_write_scope()
     if not lanes:
         return ToolResult(success=False, content="no lanes")
     conflict = find_write_conflict(lanes if isinstance(lanes, list) else [])
@@ -66,7 +66,7 @@ async def _delegate_lanes(lanes, **kwargs):
                 "parent_session_id": session.id,
             },
             session_id=session.id,
-            label=f"lane:{lane['target']}",
+            label=lane_label(lane),
             timeout_seconds=None,
             background=True,
         )
@@ -364,7 +364,7 @@ def register(ctx):
     ):
         ctx.register_skill(SkillSpec(name=name, source_dir=HERE / "skills" / name))
     # 4. Parallel-lane dispatch tool (main agent only).
-    _, lanes_schema = _load_write_scope()
+    _, lanes_schema, _ = _load_write_scope()
     ctx.register_tool(
         ToolSpec(
             name="delegate_lanes",

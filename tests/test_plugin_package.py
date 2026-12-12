@@ -121,3 +121,14 @@ def test_write_scope_module_exists_with_finder() -> None:
     assert path.is_file(), "write_scope.py is missing"
     text = path.read_text(encoding="utf-8")
     assert "def find_write_conflict" in text
+
+
+def test_delegate_lanes_labels_carry_step_id() -> None:
+    """plugin.py builds the dispatch label via lane_label (static).
+
+    The step_id -> label mapping itself lives in write_scope.lane_label
+    (covered by test_write_scope.py); here we pin the wiring.
+    """
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    assert "lane_label" in text
+    assert "label=lane_label(lane)" in text

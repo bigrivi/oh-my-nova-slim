@@ -57,6 +57,8 @@ may only update its own step). Storage is a per-step table on the root session.
   `verify` per step (`goal` + `steps` list).
 - After every wake, `plan_read`, then dispatch via `delegate_lanes` only steps
   whose `deps` are all `done` and whose `write_scope` values do not overlap.
+  Pass `step_id: "T3"` on each lane so the `/tasks` row shows which plan step
+  each agent is running.
 - Before dispatch, mark each step `plan_update(id, "in_progress", owner="<agent>")`.
 - On lane completion `plan_update(id, "done", note="<evidence / exit code>")`;
   on failure `plan_update(id, "blocked", note="<error>")`, then resume the same

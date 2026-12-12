@@ -20,6 +20,12 @@ LANES_SCHEMA = {
                 "properties": {
                     "target": {"type": "string"},
                     "task": {"type": "string"},
+                    "step_id": {
+                        "type": "string",
+                        "description": (
+                            "Plan step this lane executes, e.g. T3 (optional)"
+                        ),
+                    },
                     "write_scope": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -41,6 +47,23 @@ def _normalize(path: str) -> str:
 def _lane_label(lane: dict, index: int) -> str:
     target = lane.get("target")
     return str(target) if target else f"#{index}"
+
+
+def lane_label(lane: dict) -> str:
+    """Build the background-task label for one dispatch lane.
+
+    Args:
+        lane: Lane entry with ``target`` and optional ``step_id``.
+
+    Returns:
+        ``"<step_id> <target>"`` (e.g. ``"T3 fixer"``) when a non-blank
+        ``step_id`` is present, else ``"lane:<target>"``.
+    """
+    target = lane.get("target")
+    step_id = str(lane.get("step_id") or "").strip()
+    if step_id:
+        return f"{step_id} {target}" if target else step_id
+    return f"lane:{target}" if target else "lane:?"
 
 
 def find_write_conflict(lanes: list[dict]) -> str | None:
