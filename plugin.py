@@ -390,6 +390,7 @@ def register(ctx):
             ),
             func=_ast_grep_search,
             params_schema=mod.SEARCH_SCHEMA,
+            sub_agent_visible=True,
         )
     )
     ctx.register_tool(
@@ -403,6 +404,7 @@ def register(ctx):
             ),
             func=_ast_grep_replace,
             params_schema=mod.REPLACE_SCHEMA,
+            sub_agent_visible=True,
         )
     )
     # 6. Council multi-model deliberation tool (main agent only).
