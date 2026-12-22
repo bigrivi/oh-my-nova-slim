@@ -176,24 +176,27 @@ async def _ast_grep_replace(**kwargs):
     dry_run = kwargs.get("dryRun", True)
     if dry_run is None:
         dry_run = True
-    args = mod.build_args(
-        pattern,
-        lang,
-        rewrite=rewrite,
-        globs=kwargs.get("globs"),
-        paths=kwargs.get("paths"),
-        replace=True,
-        update_all=dry_run is False,
-        sg=sg,
-    )
+    common = {
+        "rewrite": rewrite,
+        "globs": kwargs.get("globs"),
+        "paths": kwargs.get("paths"),
+        "replace": True,
+        "sg": sg,
+    }
     try:
         import subprocess
 
-        proc = subprocess.run(
-            args, capture_output=True, text=True, timeout=mod.TIMEOUT_SECONDS
+        # Always preview first: --update-all conflicts with --json, so the
+        # applying run cannot report what it changed. The JSON preview gives
+        # the matches (files + replacements) and the apply run writes them.
+        preview = subprocess.run(
+            mod.build_args(pattern, lang, update_all=False, **common),
+            capture_output=True,
+            text=True,
+            timeout=mod.TIMEOUT_SECONDS,
         )
-        stdout, stderr = proc.stdout or "", proc.stderr or ""
-        if proc.returncode != 0 and not stdout.strip():
+        stdout, stderr = preview.stdout or "", preview.stderr or ""
+        if preview.returncode != 0 and not stdout.strip():
             if "No files found" in stderr:
                 return ToolResult(
                     success=True, content="No matches found for replacement."
@@ -212,6 +215,23 @@ async def _ast_grep_replace(**kwargs):
         matches = mod.parse_matches(stdout)
         if len(matches) > mod.MAX_MATCHES:
             truncated = truncated or "max_matches"
+        if not matches:
+            return ToolResult(
+                success=True, content="No matches found for replacement."
+            )
+        if not dry_run:
+            applied = subprocess.run(
+                mod.build_args(pattern, lang, update_all=True, **common),
+                capture_output=True,
+                text=True,
+                timeout=mod.TIMEOUT_SECONDS,
+            )
+            if applied.returncode != 0:
+                detail = (applied.stderr or applied.stdout or "").strip()[:2000]
+                return ToolResult(
+                    success=False,
+                    content=f"ast-grep error: {detail or 'replace failed'}",
+                )
         return ToolResult(
             success=True, content=mod.format_replace(matches, dry_run, truncated)
         )

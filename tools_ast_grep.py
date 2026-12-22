@@ -132,7 +132,11 @@ def build_args(
     Returns:
         Argv list ready for ``subprocess.run``.
     """
-    args = [sg, "run", "-p", pattern, "--lang", lang, "--json=compact"]
+    args = [sg, "run", "-p", pattern, "--lang", lang]
+    # --json conflicts with --update-all (ast-grep applies nothing when both
+    # are given), so an applying replace runs without the JSON flag.
+    if not (replace and update_all):
+        args.append("--json=compact")
     if replace and rewrite is not None:
         args += ["-r", rewrite]
         if update_all:

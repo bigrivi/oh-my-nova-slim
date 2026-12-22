@@ -63,6 +63,7 @@ def test_build_args_replace_dry_run_has_no_update_all() -> None:
                           rewrite="logger.info($MSG)", replace=True)
     assert "-r" in args and "logger.info($MSG)" in args
     assert "--update-all" not in args
+    assert "--json=compact" in args
 
 
 def test_build_args_replace_applied_adds_update_all() -> None:
@@ -70,6 +71,8 @@ def test_build_args_replace_applied_adds_update_all() -> None:
                           rewrite="logger.info($MSG)", replace=True,
                           update_all=True, paths=["src"])
     assert "-r" in args and "--update-all" in args
+    # --json conflicts with --update-all; applying must omit it.
+    assert "--json=compact" not in args
     assert args[-1] == "src"
 
 
