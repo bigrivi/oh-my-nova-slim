@@ -2,8 +2,8 @@
 
 A Nova plugin (the Nova counterpart of
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)):
-an orchestrator main-agent playbook + five specialist sub-agent identities
-+ six reusable skills, registered through the Nova v1 plugin loader.
+an orchestrator main-agent playbook + six specialist sub-agent identities
++ seven reusable skills, registered through the Nova v1 plugin loader.
 
 Nothing in the Nova repo is touched — this directory is the plugin package;
 installing it only copies this directory into the `$NOVA_HOME` plugin tree.
@@ -19,7 +19,8 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   slot `after_identity` (order 100).
 - **specialist sub-agents** (`agents.json` + `agents/<key>/IDENTITY.md`):
   explorer (read-only recon) / oracle (read-only architecture advice) /
-  fixer (the only code writer) / designer (UI) / observer (visual, read-only).
+  librarian (read-only external docs & web research) / fixer (the only code
+  writer) / designer (UI) / observer (visual, read-only).
   Each agent's behavior comes from its `IDENTITY.md`, its tool boundary from
   `posture` (`read_only` roles get Nova's read-only toolset automatically;
   `full` roles get the full set), and its place in the hierarchy from
@@ -28,7 +29,8 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   `codemap` (hierarchical repo maps + root atlas), `deepwork` (multi-pass
   progress + reconcile per pass), `simplify` (behavior-preserving cleanup),
   `step-back` (re-derive approach from principles when stuck),
-  `verification-planning` (define evidence paths before starting work).
+  `verification-planning` (define evidence paths before starting work),
+  `worktrees` (git worktree isolation for parallel/risky lanes).
 - **delegate_lanes tool** (`write_scope.py` + `plugin.py`): one call declares
   several lanes (per-lane target/task/write_scope); the tool rejects the whole
   batch with zero dispatch when two write scopes overlap, then submits each
@@ -39,6 +41,11 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   `sg` (`ast-grep`) CLI; `replace` defaults to dry-run, only `dryRun=false`
   passes `--update-all`. The binary is an optional dependency — when `sg` is
   missing both tools fail fast with install instructions instead of running.
+- **edit rescue hook** (`edit_rescue.py` + `plugin.py`): a `tool.before` hook on
+  `edit` that tolerates whitespace/indentation drift in `oldString` — when the
+  exact match fails but one unique candidate matches ignoring trailing
+  whitespace or indentation, it rewrites `oldString` to the exact file text so
+  the edit succeeds. Ambiguous matches are left for the edit tool to report.
 - **council tool** (`council.py` + `plugin.py`): asks several configured
   models the same question in parallel, each answering independently, then
   merges the answers into a structured report with a consensus verdict
@@ -86,7 +93,8 @@ oh-my-nova-slim/
                                  result formatters, SEARCH/REPLACE_SCHEMA (stdlib only)
   council.py                 Multi-model deliberation helpers + COUNCIL_SCHEMA
                                  (stdlib only)
-  agents.json                  Five agent declarations (AgentSpec fields)
+  agents.json                  Six agent declarations (AgentSpec fields)
+  edit_rescue.py               Whitespace/indentation rescue for edit oldString (stdlib only)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws
   skills/*/SKILL.md            clonedeps, codemap, deepwork, simplify,

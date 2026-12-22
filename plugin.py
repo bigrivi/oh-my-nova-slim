@@ -11,9 +11,69 @@ import importlib.util
 import json
 from pathlib import Path
 
-from nova.plugins.context import AgentSpec, PromptSection, SkillSpec, ToolSpec
+from nova.plugins.context import (
+    AgentSpec,
+    HookSpec,
+    PromptSection,
+    SkillSpec,
+    ToolSpec,
+)
 
 HERE = Path(__file__).resolve().parent
+
+
+def _load_edit_rescue():
+    """Load rescue_old_string from edit_rescue.py by path."""
+    spec = importlib.util.spec_from_file_location(
+        "oh_my_nova_slim_edit_rescue", HERE / "edit_rescue.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module.rescue_old_string
+
+
+def _rescue_edit(ctx):
+    """tool.before hook for `edit`: tolerate whitespace/indentation drift.
+
+    When the model's oldString does not match the file exactly but does match
+    once trailing whitespace or indentation is ignored (uniquely), rewrite the
+    call's oldString to the exact file text so the edit succeeds.
+    """
+    args = getattr(ctx, "args", None)
+    if not isinstance(args, dict):
+        return None
+    file_path = args.get("filePath")
+    old_string = args.get("oldString")
+    if not isinstance(file_path, str) or not isinstance(old_string, str):
+        return None
+    try:
+        from nova.tools.workspace_context import resolve_path
+
+        path = resolve_path(file_path)
+        if not path.is_file():
+            from nova.session.manager import get_session_manager
+
+            session = get_session_manager().get_current_session()
+            workspace = getattr(session, "workspace_dir", None) if session else None
+            if workspace:
+                alt = Path(workspace).expanduser() / file_path
+                if alt.is_file():
+                    path = alt
+        if not path.is_file():
+            return None
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001 -- a rescue hook must never break edit
+        return None
+    try:
+        fixed = _load_edit_rescue()(content, old_string)
+    except Exception:  # noqa: BLE001
+        return None
+    if not fixed or fixed == old_string:
+        return None
+    next_args = dict(args)
+    next_args["oldString"] = fixed
+    return {"args": next_args}
 
 
 def _load_write_scope():
@@ -358,7 +418,7 @@ def register(ctx):
             order=100,
         )
     )
-    # 2. Five specialists.
+    # 2. Six specialists.
     for spec in load_agents(HERE / "agents.json"):
         ctx.register_agent(
             AgentSpec(
@@ -381,8 +441,18 @@ def register(ctx):
         "simplify",
         "step-back",
         "verification-planning",
+        "worktrees",
     ):
         ctx.register_skill(SkillSpec(name=name, source_dir=HERE / "skills" / name))
+    # 7. Edit rescue hook: tolerate whitespace/indentation drift in oldString.
+    ctx.register_hook(
+        HookSpec(
+            event="tool.before",
+            match="edit",
+            func=_rescue_edit,
+            description="Rescue edit oldString whitespace/indentation drift",
+        )
+    )
     # 4. Parallel-lane dispatch tool (main agent only).
     _, lanes_schema, _ = _load_write_scope()
     ctx.register_tool(

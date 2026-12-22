@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-READ_ONLY_KEYS = {"explorer", "oracle", "observer"}
+READ_ONLY_KEYS = {"explorer", "oracle", "observer", "librarian"}
 FULL_KEYS = {"fixer", "designer"}
 
 # Six-iron-law keywords (orchestration.md must contain every one).
@@ -45,7 +45,7 @@ def test_every_agent_has_nonempty_identity() -> None:
 
 
 def test_postures_match_roles() -> None:
-    """explorer/oracle/observer are read_only; fixer/designer are full."""
+    """explorer/oracle/observer/librarian are read_only; fixer/designer are full."""
     postures = {a["key"]: a["posture"] for a in _agents()}
     assert set(postures) == READ_ONLY_KEYS | FULL_KEYS
     for key in READ_ONLY_KEYS:
@@ -86,8 +86,8 @@ def test_plugin_py_registers_delegate_lanes_tool() -> None:
         assert token in text, f"plugin.py lacks {token}"
 
 
-def test_plugin_py_registers_all_six_skills() -> None:
-    """plugin.py register_skill list covers all six skills (static)."""
+def test_plugin_py_registers_all_seven_skills() -> None:
+    """plugin.py register_skill list covers all seven skills (static)."""
     text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
     for name in (
         "clonedeps",
@@ -96,6 +96,7 @@ def test_plugin_py_registers_all_six_skills() -> None:
         "simplify",
         "step-back",
         "verification-planning",
+        "worktrees",
     ):
         assert name in text, f"plugin.py never registers skill: {name}"
 
@@ -109,10 +110,19 @@ def test_every_skill_has_nonempty_skill_md() -> None:
         "simplify",
         "step-back",
         "verification-planning",
+        "worktrees",
     ):
         path = REPO_ROOT / "skills" / name / "SKILL.md"
         assert path.is_file(), f"{name} lacks SKILL.md"
         assert path.read_text(encoding="utf-8").strip(), f"{name} SKILL.md is empty"
+
+
+def test_plugin_py_registers_edit_rescue_hook() -> None:
+    """plugin.py registers the edit rescue hook via edit_rescue.py (static)."""
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    for token in ("register_hook", "HookSpec", "edit_rescue", "_rescue_edit"):
+        assert token in text, f"plugin.py lacks {token}"
+    assert (REPO_ROOT / "edit_rescue.py").is_file()
 
 
 def test_write_scope_module_exists_with_finder() -> None:

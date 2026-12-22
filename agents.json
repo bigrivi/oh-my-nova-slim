@@ -40,6 +40,14 @@
       "posture": "read_only",
       "tools": null,
       "parents": ["main"]
+    },
+    {
+      "key": "librarian",
+      "name": "Librarian",
+      "description": "Read-only external research: official docs, API references, version behavior and web findings with citations.",
+      "posture": "read_only",
+      "tools": null,
+      "parents": ["main"]
     }
   ]
 }
