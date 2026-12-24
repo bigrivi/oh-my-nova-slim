@@ -62,6 +62,12 @@ def test_lanes_schema_has_optional_step_id() -> None:
     assert "step_id" not in item["required"]
 
 
+def test_lanes_schema_has_optional_description() -> None:
+    item = LANES_SCHEMA["properties"]["lanes"]["items"]
+    assert item["properties"]["description"]["type"] == "string"
+    assert "description" not in item["required"]
+
+
 def test_lane_label_with_step_id() -> None:
     assert lane_label({"target": "fixer", "task": "t", "step_id": "T3"}) == "T3 fixer"
 

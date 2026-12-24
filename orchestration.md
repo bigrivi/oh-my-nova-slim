@@ -67,7 +67,7 @@ may only update its own step). Storage is a per-step table on the root session.
 - Before dispatch, mark each step `plan_update(id, "in_progress", owner="<agent>")`.
 - On lane completion `plan_update(id, "done", note="<evidence / exit code>")`;
   on failure `plan_update(id, "blocked", note="<error>")`, then resume the same
-  sub-session via `delegate_to_agent(session_id=...)` with an extended brief.
+  sub-session via `delegate_to_agent(child_session_id=...)` with an extended brief.
 - Read-only lanes (explorer/oracle/observer/librarian) need no `agents.json` change:
   the host `READ_ONLY_TOOLS` already include `plan_read`/`plan_update`.
 
@@ -78,7 +78,9 @@ may only update its own step). Storage is a per-step table on the root session.
    skills/verification-planning (what each lane's acceptance artifact is and where).
 2. **Dispatch lanes (parallel)**: prefer `plugin__oh-my-nova-slim__delegate_lanes`
    with one declaration per lane (target + self-contained task + write_scope);
-   overlapping write scopes are rejected with zero dispatch, so fix the scopes
+   give every lane a short `description` (3-5 words, shown to the user)
+   alongside `target`/`task`.
+   Overlapping write scopes are rejected with zero dispatch, so fix the scopes
    and retry. Alternatively, issue multiple `delegate_to_agent` calls in the
    same turn for parallelism (Nova has only single-task delegation — no parallel
    lane tool on the host; parallelism comes from multiple calls in one turn).

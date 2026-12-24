@@ -124,6 +124,7 @@ async def _delegate_lanes(lanes, **kwargs):
                 "depth": SPAWN_DEPTH.get() + 1,
                 "workspace": session.workspace_dir,
                 "parent_session_id": session.id,
+                "description": str(lane.get("description") or "").strip(),
             },
             session_id=session.id,
             label=lane_label(lane),

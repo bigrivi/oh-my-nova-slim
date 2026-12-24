@@ -30,6 +30,13 @@ LANES_SCHEMA = {
                         "type": "array",
                         "items": {"type": "string"},
                     },
+                    "description": {
+                        "type": "string",
+                        "description": (
+                            "A short 3-5 word label for the lane, "
+                            "displayed to the user (optional)"
+                        ),
+                    },
                 },
                 "required": ["target", "task"],
             },
