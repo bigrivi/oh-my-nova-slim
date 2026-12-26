@@ -90,8 +90,8 @@ def _load_write_scope():
 async def _delegate_lanes(lanes, **kwargs):
     from novakit.llm import ToolResult
 
+    from nova.agent.catalog import get_agent_definition
     from nova.agent.spawn import MAX_SPAWN_DEPTH, SPAWN_DEPTH
-    from nova.db import get_default_data_source
     from nova.session.manager import get_session_manager
     from nova.tasks.manager import get_background_task_manager
 
@@ -106,14 +106,11 @@ async def _delegate_lanes(lanes, **kwargs):
     session = get_session_manager().get_current_session()
     if session is None:
         return ToolResult(success=False, content="no active session")
-    parent_key = session.agent_key or "main"
-    source = await get_default_data_source()
-    children = {c["key"] for c in await source.get_child_agents(parent_key)}
     for lane in lanes:
-        if lane.get("target") not in children:
-            return ToolResult(
-                success=False, content=f"unknown target '{lane.get('target')}'"
-            )
+        target = lane.get("target")
+        definition = get_agent_definition(target, session.workspace_dir)
+        if definition is None or definition.mode != "subagent":
+            return ToolResult(success=False, content=f"unknown target '{target}'")
     task_ids: list[str] = []
     for lane in lanes:
         record = get_background_task_manager().submit(
@@ -431,7 +428,6 @@ def register(ctx):
                 identity_md=(HERE / "agents" / spec["key"] / "IDENTITY.md").read_text(
                     encoding="utf-8"
                 ),
-                parents=spec.get("parents", ["main"]),
             )
         )
     # 3. Skills.

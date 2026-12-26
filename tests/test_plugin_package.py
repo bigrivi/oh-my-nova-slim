@@ -71,6 +71,24 @@ def test_orchestration_md_has_six_iron_laws() -> None:
         assert keyword in text, f"orchestration.md lacks keyword: {keyword}"
 
 
+def test_agents_have_no_parent_links() -> None:
+    """Nova's file-based agents are parentless: no `parents` anywhere."""
+    for agent in _agents():
+        assert "parents" not in agent, agent["key"]
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    assert "parents=" not in text
+    assert "get_child_agents" not in text
+    assert "nova.db" not in text
+
+
+def test_delegate_lanes_validates_against_file_catalog() -> None:
+    """_delegate_lanes checks targets via nova.agent.catalog subagent mode."""
+    text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
+    assert "from nova.agent.catalog import get_agent_definition" in text
+    assert "get_agent_definition(target, session.workspace_dir)" in text
+    assert 'definition.mode != "subagent"' in text
+
+
 def test_plugin_py_declares_register_and_specs() -> None:
     """plugin.py declares def register(ctx) and imports the spec types."""
     text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")

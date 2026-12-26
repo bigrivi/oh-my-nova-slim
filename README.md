@@ -23,8 +23,8 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   writer) / designer (UI) / observer (visual, read-only).
   Each agent's behavior comes from its `IDENTITY.md`, its tool boundary from
   `posture` (`read_only` roles get Nova's read-only toolset automatically;
-  `full` roles get the full set), and its place in the hierarchy from
-  `parents` (all are children of `main`).
+  `full` roles get the full set). Sub-agents are declared in the main agent's
+  prompt/roster; there are no parent links.
 - **skills** (`skills/`): `clonedeps` (clone dependency sources for inspection),
   `codemap` (hierarchical repo maps + root atlas), `deepwork` (multi-pass
   progress + reconcile per pass), `simplify` (behavior-preserving cleanup),
