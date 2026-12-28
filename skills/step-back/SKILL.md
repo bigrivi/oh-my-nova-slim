@@ -1,3 +1,8 @@
+---
+name: step-back
+description: Step back from a stuck implementation to the underlying principle, then re-derive the approach. Use after 2+ failed attempts or before risky decisions.
+---
+
 # step-back
 
 Step back from a stuck implementation to the principle behind it, then

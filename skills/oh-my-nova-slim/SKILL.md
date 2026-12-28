@@ -1,3 +1,8 @@
+---
+name: oh-my-nova-slim
+description: Configure and tune oh-my-nova-slim: models and profiles, agent identities, skills, hooks, tools, and TUI options; turn recurring friction into safe config changes.
+---
+
 # oh-my-nova-slim
 
 Configure and tune the oh-my-nova-slim plugin for the current user: models and

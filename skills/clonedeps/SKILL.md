@@ -1,3 +1,8 @@
+---
+name: clonedeps
+description: Clone small dependency source repos into an ignored local workspace so lanes can inspect library internals. Use when debugging SDK/framework source; not for ordinary API docs questions.
+---
+
 # clonedeps
 
 Clone a small set of dependency source repos into an ignored local workspace

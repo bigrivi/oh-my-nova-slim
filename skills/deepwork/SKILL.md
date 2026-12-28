@@ -1,3 +1,8 @@
+---
+name: deepwork
+description: Push long, multi-lane tasks forward across passes with mid-course correction and evidence reconciliation.
+---
+
 # deepwork
 
 How to push long tasks forward across passes, reconciling after every pass.

@@ -435,6 +435,8 @@ def register(ctx):
         "clonedeps",
         "codemap",
         "deepwork",
+        "oh-my-nova-slim",
+        "reflect",
         "simplify",
         "step-back",
         "verification-planning",

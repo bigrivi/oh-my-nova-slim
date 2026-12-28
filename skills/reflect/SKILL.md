@@ -1,3 +1,8 @@
+---
+name: reflect
+description: Review recent work for repeated workflow patterns and propose the smallest reusable skill, agent, prompt rule, config or playbook change.
+---
+
 # reflect
 
 Review recent work, find repeated workflow patterns, and suggest the smallest

@@ -1,3 +1,8 @@
+---
+name: simplify
+description: Reduce code complexity without changing behavior: easier to read, modify, and debug.
+---
+
 # simplify
 
 Reduce code complexity without changing behavior: easier to read, modify,

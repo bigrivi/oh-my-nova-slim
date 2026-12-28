@@ -1,3 +1,8 @@
+---
+name: codemap
+description: Build a hierarchical map of an unfamiliar repository before planning work. Expensive; only use when asked for codebase documentation or initial repository mapping.
+---
+
 # codemap
 
 Build a hierarchical map of an unfamiliar repository before planning work.

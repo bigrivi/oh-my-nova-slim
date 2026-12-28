@@ -1,3 +1,8 @@
+---
+name: worktrees
+description: Manage Git worktrees as isolated coding lanes for complex, risky, or parallel work; orchestrator-only workflow.
+---
+
 # worktrees
 
 Manage Git worktrees as isolated coding lanes for complex, risky, or parallel

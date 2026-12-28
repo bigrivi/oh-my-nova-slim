@@ -1,3 +1,8 @@
+---
+name: verification-planning
+description: Define evidence paths for each lane before work starts: what proves the work is done when it finishes.
+---
+
 # verification-planning
 
 Define evidence paths before starting work: before any lane begins, answer

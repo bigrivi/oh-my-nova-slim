@@ -104,35 +104,44 @@ def test_plugin_py_registers_delegate_lanes_tool() -> None:
         assert token in text, f"plugin.py lacks {token}"
 
 
-def test_plugin_py_registers_all_seven_skills() -> None:
-    """plugin.py register_skill list covers all seven skills (static)."""
+def _skill_dirs() -> list[Path]:
+    skills_root = REPO_ROOT / "skills"
+    return sorted(
+        path
+        for path in skills_root.iterdir()
+        if path.is_dir() and (path / "SKILL.md").is_file()
+    )
+
+
+def test_plugin_py_registers_all_skills() -> None:
+    """plugin.py register_skill list covers every skill directory."""
     text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
-    for name in (
-        "clonedeps",
-        "codemap",
-        "deepwork",
-        "simplify",
-        "step-back",
-        "verification-planning",
-        "worktrees",
-    ):
-        assert name in text, f"plugin.py never registers skill: {name}"
+    for path in _skill_dirs():
+        assert f'"{path.name}"' in text, f"plugin.py never registers skill: {path.name}"
 
 
 def test_every_skill_has_nonempty_skill_md() -> None:
-    """Every registered skill owns a non-empty skills/<name>/SKILL.md."""
-    for name in (
-        "clonedeps",
-        "codemap",
-        "deepwork",
-        "simplify",
-        "step-back",
-        "verification-planning",
-        "worktrees",
-    ):
-        path = REPO_ROOT / "skills" / name / "SKILL.md"
-        assert path.is_file(), f"{name} lacks SKILL.md"
-        assert path.read_text(encoding="utf-8").strip(), f"{name} SKILL.md is empty"
+    """Every skill owns a non-empty skills/<name>/SKILL.md."""
+    for path in _skill_dirs():
+        assert path.joinpath("SKILL.md").read_text(encoding="utf-8").strip(), (
+            f"{path.name} SKILL.md is empty"
+        )
+
+
+def test_every_skill_has_frontmatter_with_name_and_description() -> None:
+    """Every SKILL.md opens with frontmatter that Nova's scanner can parse."""
+    for path in _skill_dirs():
+        text = (path / "SKILL.md").read_text(encoding="utf-8")
+        assert text.startswith("---\n"), f"{path.name} SKILL.md lacks frontmatter"
+        end = text.find("\n---\n", 4)
+        assert end != -1, f"{path.name} SKILL.md frontmatter is not closed"
+        fields: dict[str, str] = {}
+        for line in text[4:end].splitlines():
+            if ":" in line and not line[:1].isspace():
+                key, value = line.split(":", 1)
+                fields[key.strip()] = value.strip()
+        assert fields.get("name") == path.name, f"{path.name} frontmatter name mismatch"
+        assert fields.get("description"), f"{path.name} frontmatter lacks description"
 
 
 def test_plugin_py_registers_edit_rescue_hook() -> None:
