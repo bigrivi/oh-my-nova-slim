@@ -15,46 +15,44 @@
   PromptSection`) with `register_agent / register_skill / register_prompt_section`.
 - **Impact on this repo**: none remaining — this repo is now a plugin package:
   `plugin.toml` (name/version/enabled) + `plugin.py` (`def register(ctx)`)
-  declares the orchestrator prompt section, the five specialists, and the two
+  declares the orchestrator prompt section, the six specialists, and the ten
   skills, and Nova calls it on load.
 - **Current state**: install with `nova plugins install oh-my-nova-slim`
   (or `cp -r` manually), then restart Nova and open a new session.
   `nova plugins {list,remove,reload}` manage the installed plugin; `remove`
-  also rolls back the seeded agent rows unless `--keep-db` is passed.
+  also rolls back the seeded agent definition files unless `--keep-agents`
+  (`--keep-db` alias) is passed.
 
-## Gap 2: No preset routing (model choice stays with the user) — PARTIAL
+## Gap 2: Preset / profile routing — COVERED by Nova orchestration profiles
 
-- **Nova status quo**: each agent's model comes only from DB rows and
-  `nova/app/runtime.py:348` `resolve_route(settings, tiers)` (request > session >
-  agent-DB-record precedence); the word `preset` appears nowhere in that file
-  (grep-confirmed); `registry_cache_key` (`:374`) has no preset dimension either.
-- **Impact on this repo**: `agents.json` carries no model field on purpose —
-  Nova would not consume it. The model is left for the user to set when
-  selecting an agent, with verbal tier guidance per role (explorer lightweight /
-  oracle strong-reasoning / fixer strong-code).
-- **Suggested fix**: Nova adds an `orchestration.presets` config section
-  (each preset a model + variant snapshot, mirroring the upstream preset shape)
-  and includes the preset in `registry_cache_key`.
-- **Current state**: partial — plugin shape is ready to carry a model field once
-  Nova adds presets; until then the user picks the model.
+- **Nova status quo**: Nova resolves models through
+  `orchestration_profiles` (`nova/settings/settings.py:178`, parser at
+  `nova/settings/parsers.py:599`, routing in `nova/app/runtime.py:390`
+  `profile_route`), with `nova profiles list/use` CLI management and
+  per-agent wildcard/override routes plus `@effort`. Route precedence is
+  request > session > active profile > agent definition.
+- **Impact on this repo**: `agents.json` still carries no model field on
+  purpose — routing belongs in `~/.nova/config.json` profiles rather than
+  the plugin package. The verbal tier guidance per role (explorer lightweight
+  / oracle strong-reasoning / fixer strong-code) remains useful when a user
+  picks models manually or builds a profile.
+- **Current state**: covered by Nova host configuration; no plugin change
+  needed. Set a profile (for example `{"*": "provider/model"}`) and activate
+  it with `nova profiles use <name>`.
 
-## Gap 3: No hard nested-dispatch interception — AS BEFORE
+## Gap 3: Hard nested-dispatch interception — COVERED by Nova ToolsetBuilder
 
-- **Nova status quo**: only two enforcement layers — the posture/tools allowlist
-  in `nova/agent/posture.py` (`resolve_allowed_tools`; a non-empty DB
-  `agents.tools` JSON is authoritative) and the `SPAWN_DEPTH` recursion ceiling
-  (`nova/agent/spawn.py:3-5`, re-exported from `novakit.agent.spawn`;
-  over-limit refusals in `nova/tools/delegate.py:67-75`).
-  There is no "strip dispatch tools from every sub-agent" hard block.
-- **Impact on this repo**: fixer/designer must-not-nest-dispatch rests on
-  posture + "they are simply not given the `delegate_to_agent` tool" —
-  a soft constraint, not a runtime guarantee. (The plugin sets `tools = null`
-  for every agent, so enforcement falls back to posture alone.)
-- **Suggested fix**: on the Nova side, `ToolsetBuilder` strips dispatch tools
-  (`delegate_to_agent` et al — full list to be verified) from all sub-agents,
-  decoupled from posture.
-- **Current state**: unchanged — seed IDENTITY files state the off-limits
-  explicitly; unbounded recursion still has the `SPAWN_DEPTH` backstop.
+- **Nova status quo**: `ToolsetBuilder` strips dispatch tools from every
+  sub-agent (`nova/agent/toolset.py:48` `_DISPATCH_TOOL_NAMES`, enforced at
+  registration in `:346`), in addition to the posture/tools allowlist
+  (`nova/agent/posture.py`) and the `SPAWN_DEPTH` recursion ceiling
+  (`nova/agent/spawn.py`, re-exported from `novakit.agent.spawn`; over-limit
+  refusals in `nova/tools/delegate.py`).
+- **Impact on this repo**: fixer/designer must-not-nest-dispatch is enforced
+  by the host toolset, not only prompt discipline; `agents.json` keeps
+  `tools: null` so posture governs the rest.
+- **Current state**: covered by the Nova host; the plugin identities still
+  state the off-limits explicitly and `SPAWN_DEPTH` remains the backstop.
 
 ## Gap 4: Roster frozen per session (no live agent reload) — PARTIAL
 
@@ -99,26 +97,21 @@
   multiple `delegate_to_agent` calls in the same turn; `todo_write` tracks
   each lane's progress.
 
-## Gap 6: No loop guard (repeated identical tool calls are never intercepted) — AS BEFORE
+## Gap 6: Loop guard — COVERED by novakit ToolGuardrails
 
-- **Nova status quo**: repo-wide grep for `loop_guard|LoopGuard` under `nova/`
-  returns zero hits; nothing on the Nova side stops repeated identical tool
-  calls (upstream Slim has "warn 3 times, block 5 times").
-  The ToolInvoker delivery-pairing guarantee (every announced call gets a
-  result/error/refusal — see the Stream protocol section of Nova's `AGENTS.md`;
-  `novakit.agent.tool_invoker` is implemented in the external novakit package —
-  the claim that `nova/agent/tool_invoker.py` is a re-export comes from
-  `.slim/.../phase3-structure.md:22`, exact line numbers to be verified) is
-  about "calls terminate", not "repeated calls should stop".
-- **Impact on this repo**: if the orchestrator or a sub-agent gets stuck
-  repeating a call (e.g. re-reading the same file), only prompt discipline
-  stands in the way — no circuit breaker.
-- **Suggested fix**: add guidance at the ToolInvoker layer: after N consecutive
-  identical tool + identical args calls, warn first, then block and demand a
-  lane change or an escalated stop (mirroring upstream's warn-3/block-5).
-- **Current state**: unchanged — the orchestrator prompt demands per-lane acceptance
-  criteria + a single final check, leaving little room for "aimless retries";
-  no runtime mechanism yet.
+- **Nova status quo**: `ToolGuardrails` from novakit
+  (`novakit/agent/tool_guardrails.py`) is wired in `nova/agent/assembly.py:261`
+  with repeated-call and repeated-failure limits (`max_same_call=5`,
+  `max_same_failure=3`, `max_no_write_reads=10`) plus the host's declared
+  read-only tool names. A halted repeated call returns a "repeating the same
+  action" failure to the model; the ToolInvoker pairing rule still ensures
+  every announced call gets a terminal answer.
+- **Impact on this repo**: the orchestrator prompt's acceptance criteria and
+  final check remain the first defense; a stuck agent that repeats identical
+  calls is now stopped at the host layer as well.
+- **Current state**: covered by the Nova host / novakit; no plugin-side loop
+  guard needed. (Upstream Slim's warn-3/block-5 is approximated by
+  ToolGuardrails' halt threshold.)
 
 ## Gap 8: AST structural search — COVERED by this plugin (external sg)
 

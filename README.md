@@ -3,7 +3,7 @@
 A Nova plugin (the Nova counterpart of
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)):
 an orchestrator main-agent playbook + six specialist sub-agent identities
-+ seven reusable skills, registered through the Nova v1 plugin loader.
++ ten reusable skills, registered through the Nova v1 plugin loader.
 
 Nothing in the Nova repo is touched — this directory is the plugin package;
 installing it only copies this directory into the `$NOVA_HOME` plugin tree.
@@ -27,10 +27,13 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   prompt/roster; there are no parent links.
 - **skills** (`skills/`): `clonedeps` (clone dependency sources for inspection),
   `codemap` (hierarchical repo maps + root atlas), `deepwork` (multi-pass
-  progress + reconcile per pass), `simplify` (behavior-preserving cleanup),
-  `step-back` (re-derive approach from principles when stuck),
-  `verification-planning` (define evidence paths before starting work),
-  `worktrees` (git worktree isolation for parallel/risky lanes).
+  progress + reconcile per pass), `loop-engineering` (design and monitor Nova
+  `/loop` sessions with clear stop conditions), `oh-my-nova-slim` (configure
+  and tune this plugin), `reflect` (turn repeated workflow friction into
+  reusable assets), `simplify` (behavior-preserving cleanup), `step-back`
+  (re-derive approach from principles when stuck), `verification-planning`
+  (define evidence paths before starting work), `worktrees` (git worktree
+  isolation for parallel/risky lanes).
 - **delegate_lanes tool** (`write_scope.py` + `plugin.py`): one call declares
   several lanes (per-lane target/task/write_scope); the tool rejects the whole
   batch with zero dispatch when two write scopes overlap, then submits each
@@ -52,10 +55,12 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
   (`unanimous`/`majority`/`split`). Main agent only; needs multiple
   providers/models configured.
 
-Model choice is intentionally absent from `agents.json`: Nova v1 has no preset
-routing, so you pick the model when selecting an agent (explorer lightweight /
-oracle strong-reasoning / fixer strong-code as verbal guidance).
-See [docs/nova-gaps.md](docs/nova-gaps.md).
+Model choice is intentionally absent from `agents.json`: Nova routes through
+`orchestration_profiles` in `~/.nova/config.json` (`nova profiles list/use`),
+so profile entries pick models per agent key; the verbal tier guidance below
+still helps when picking a model manually (explorer lightweight / oracle
+strong-reasoning / fixer strong-code). See
+[docs/nova-gaps.md](docs/nova-gaps.md).
 
 ## Install
 
@@ -79,8 +84,9 @@ the prompt roster is frozen per session, so the orchestrator section and the
 agent roster only take effect in sessions started after install.
 
 To upgrade, re-run `nova plugins install oh-my-nova-slim --force`. To uninstall,
-`nova plugins remove oh-my-nova-slim` (add `--keep-db` to keep the seeded agent
-rows). `nova plugins list` shows what is installed.
+`nova plugins remove oh-my-nova-slim` (add `--keep-agents` to keep the seeded
+agent definitions; `--keep-db` is an alias). `nova plugins list` shows what is
+installed.
 
 ## Directory tour
 
@@ -97,8 +103,9 @@ oh-my-nova-slim/
   edit_rescue.py               Whitespace/indentation rescue for edit oldString (stdlib only)
   agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
   orchestration.md             Main-agent orchestration playbook + six iron laws
-  skills/*/SKILL.md            clonedeps, codemap, deepwork, simplify,
-                                 step-back, verification-planning
+  skills/*/SKILL.md            clonedeps, codemap, deepwork, loop-engineering,
+                                 oh-my-nova-slim, reflect, simplify, step-back,
+                                 verification-planning, worktrees
   tests/test_plugin_package.py Static consistency tests (stdlib + pytest)
   docs/nova-gaps.md            Capability gaps Nova still needs (status/impact/fix/workaround)
 ```
