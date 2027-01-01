@@ -58,9 +58,12 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
 
 Model choice is intentionally absent from `agents.json`: Nova routes through
 `orchestration_profiles` in `~/.nova/config.json` (`nova profiles list/use`),
-so profile entries pick models per agent key; the verbal tier guidance below
-still helps when picking a model manually (explorer lightweight / oracle
-strong-reasoning / fixer strong-code). See
+so profile entries pick models per agent key; per-agent model/provider/effort
+can also be edited directly in each agent's `IDENTITY.md` frontmatter (catalog
+fingerprint picks it up on the next turn; an IDENTITY edit also rebuilds that
+session's prompt and its newer model route overrides the session pin). The verbal
+tier guidance below still helps when picking a model manually (explorer
+lightweight / oracle strong-reasoning / fixer strong-code). See
 [docs/nova-gaps.md](docs/nova-gaps.md).
 
 ## Install

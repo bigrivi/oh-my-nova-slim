@@ -52,8 +52,10 @@ tier for the whole roster:
 
 ## Tuning agent behavior
 
-- Edit `$NOVA_HOME/agents/<key>/IDENTITY.md` for a specialist's duties,
-  triggers, off-limits rules or output format (new session required).
+- Edit `$NOVA_HOME/agents/<key>/IDENTITY.md` for an agent's duties, triggers,
+  off-limits rules, output format, or route (`model` / `provider` /
+  `reasoning_effort` frontmatter); catalog fingerprint detection takes effect
+  on the next turn, and an IDENTITY edit rebuilds that session's prompt.
 - `posture` (in `agents.json`/agent DB) controls the tool boundary:
   `read_only` gets Nova's read-only toolset; `full` gets the full set. Sub-agents
   never receive dispatch tools (`delegate_to_agent` / `message_subagent`).
@@ -63,7 +65,7 @@ tier for the whole roster:
   six iron laws, plan protocol, worktrees); the six specialists live under
   `agents/<key>/IDENTITY.md`. The orchestrator is a separate `primary` agent —
   Nova's own `main` agent is not modified. Edit the plugin copy or append a
-  project rule; new sessions pick up changes.
+  project rule; the next turn picks up changes.
 
 ## Skills, hooks and tools
 
