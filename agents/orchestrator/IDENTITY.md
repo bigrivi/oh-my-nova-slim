@@ -60,6 +60,14 @@ may only update its own step). Storage is a per-step table on the root session.
 
 - `plan_write` first: build the graph with `id` / `deps` / `write_scope` /
   `verify` per step (`goal` + `steps` list).
+- Immediately after `plan_write`, mirror the same steps into `todo_write`
+  (same order and wording, all `pending`). The progress panel the user sees
+  is driven by `todo_write` only; a plan without its mirror is invisible
+  progress. On every later status change, update `todo_write` in the same
+  turn as the matching `plan_update`: `in_progress` before dispatch (one per
+  dispatched lane, so parallel lanes mean several at once), `completed` when
+  the lane's evidence is reconciled, `cancelled` only when a step is
+  abandoned. Always send the full list.
 - After every wake, `plan_read`, then dispatch via `delegate_lanes` only steps
   whose `deps` are all `done` and whose `write_scope` values do not overlap.
   Pass `step_id: "T3"` on each lane so the `/tasks` row shows which plan step
@@ -91,7 +99,8 @@ may only update its own step). Storage is a per-step table on the root session.
    fails, resume that same sub-session with a single `delegate_to_agent` call
    carrying an extended brief.
 3. **Self-contained brief template**: child sessions start with zero history,
-   so every brief must be self-contained. Track lane progress with `todo_write`.
+   so every brief must be self-contained. Track lane progress in `todo_write`
+   by mirroring every `plan_update` (see Plan section).
    Brief format:
 
    ```text
