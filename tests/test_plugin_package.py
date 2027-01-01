@@ -15,9 +15,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 READ_ONLY_KEYS = {"explorer", "oracle", "observer", "librarian"}
-FULL_KEYS = {"fixer", "designer"}
+FULL_KEYS = {"orchestrator", "fixer", "designer"}
 
-# Six-iron-law keywords (orchestration.md must contain every one).
+# Six-iron-law keywords (orchestrator IDENTITY.md must contain every one).
 ORCHESTRATOR_KEYWORDS = [
     "mutually exclusive",
     "self-contained",
@@ -44,14 +44,18 @@ def test_every_agent_has_nonempty_identity() -> None:
         )
 
 
-def test_postures_match_roles() -> None:
-    """explorer/oracle/observer/librarian are read_only; fixer/designer are full."""
+def test_postures_and_modes_match_roles() -> None:
+    """orchestrator is the full primary; the specialists are subagents."""
     postures = {a["key"]: a["posture"] for a in _agents()}
     assert set(postures) == READ_ONLY_KEYS | FULL_KEYS
     for key in READ_ONLY_KEYS:
         assert postures[key] == "read_only", key
     for key in FULL_KEYS:
         assert postures[key] == "full", key
+    modes = {a["key"]: a.get("mode", "subagent") for a in _agents()}
+    assert modes["orchestrator"] == "primary"
+    for key in READ_ONLY_KEYS | FULL_KEYS - {"orchestrator"}:
+        assert modes[key] == "subagent", key
 
 
 def test_plugin_toml_parses_with_name_version_enabled() -> None:
@@ -63,12 +67,14 @@ def test_plugin_toml_parses_with_name_version_enabled() -> None:
     assert meta["enabled"] is True
 
 
-def test_orchestration_md_has_six_iron_laws() -> None:
-    """orchestration.md is non-empty and holds the six-iron-law keywords."""
-    text = (REPO_ROOT / "orchestration.md").read_text(encoding="utf-8")
+def test_orchestrator_identity_has_six_iron_laws() -> None:
+    """The orchestrator identity holds the six-iron-law keywords."""
+    text = (
+        REPO_ROOT / "agents" / "orchestrator" / "IDENTITY.md"
+    ).read_text(encoding="utf-8")
     assert text.strip()
     for keyword in ORCHESTRATOR_KEYWORDS:
-        assert keyword in text, f"orchestration.md lacks keyword: {keyword}"
+        assert keyword in text, f"orchestrator IDENTITY.md lacks keyword: {keyword}"
 
 
 def test_agents_have_no_parent_links() -> None:
@@ -93,8 +99,10 @@ def test_plugin_py_declares_register_and_specs() -> None:
     """plugin.py declares def register(ctx) and imports the spec types."""
     text = (REPO_ROOT / "plugin.py").read_text(encoding="utf-8")
     assert "def register(ctx)" in text
-    for name in ("AgentSpec", "SkillSpec", "PromptSection"):
+    for name in ("AgentSpec", "SkillSpec", "ToolSpec", "HookSpec"):
         assert name in text, f"plugin.py never imports {name}"
+    assert "register_prompt_section" not in text
+    assert "PromptSection" not in text
 
 
 def test_plugin_py_registers_delegate_lanes_tool() -> None:

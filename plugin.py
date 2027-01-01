@@ -1,7 +1,7 @@
 """oh-my-nova-slim Nova plugin entry point.
 
 Imported by the Nova process; pure declaration, no logic beyond registration.
-PluginContext, AgentSpec, SkillSpec, and PromptSection are injected by Nova
+PluginContext, AgentSpec, SkillSpec, and ToolSpec are injected by Nova
 (from nova.plugins.context); this module never touches the DB itself.
 """
 
@@ -14,7 +14,6 @@ from pathlib import Path
 from nova.plugins.context import (
     AgentSpec,
     HookSpec,
-    PromptSection,
     SkillSpec,
     ToolSpec,
 )
@@ -408,15 +407,7 @@ def load_agents(path: str | Path) -> list[dict]:
 
 
 def register(ctx):
-    # 1. Main-agent orchestration section.
-    ctx.register_prompt_section(
-        PromptSection(
-            slot="after_identity",
-            markdown=(HERE / "orchestration.md").read_text(encoding="utf-8"),
-            order=100,
-        )
-    )
-    # 2. Six specialists.
+    # 1. Primary orchestrator + six specialist subagents.
     for spec in load_agents(HERE / "agents.json"):
         ctx.register_agent(
             AgentSpec(
@@ -425,6 +416,7 @@ def register(ctx):
                 description=spec["description"],
                 posture=spec["posture"],
                 tools=spec.get("tools"),
+                mode=spec.get("mode", "subagent"),
                 identity_md=(HERE / "agents" / spec["key"] / "IDENTITY.md").read_text(
                     encoding="utf-8"
                 ),

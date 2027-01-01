@@ -2,7 +2,7 @@
 
 A Nova plugin (the Nova counterpart of
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)):
-an orchestrator main-agent playbook + six specialist sub-agent identities
+an orchestrator primary-agent playbook + six specialist sub-agent identities
 + ten reusable skills, registered through the Nova v1 plugin loader.
 
 Nothing in the Nova repo is touched — this directory is the plugin package;
@@ -10,21 +10,22 @@ installing it only copies this directory into the `$NOVA_HOME` plugin tree.
 
 ## What it registers
 
-- **orchestrator** (`orchestration.md`): the main-agent orchestration
-  playbook — Role / Workflow / Communication — enforcing the six iron laws:
-  parallel lanes with mutually exclusive write domains, self-contained briefs
-  (pass `path:line`, never paste full files), resume the same sub-session on
-  failure, summary != evidence (always re-read artifacts), a single final check
-  after reconcile, user words verbatim. Loaded as a prompt section at
-  slot `after_identity` (order 100).
+- **orchestrator** (`agents/orchestrator/IDENTITY.md`, `mode = primary`):
+  a separate primary agent seeded alongside Nova's own `main` (which is never
+  modified). Its identity is the orchestration playbook — Role / Workflow /
+  Communication — enforcing the six iron laws: parallel lanes with mutually
+  exclusive write domains, self-contained briefs (pass `path:line`, never paste
+  full files), resume the same sub-session on failure, summary != evidence
+  (always re-read artifacts), a single final check after reconcile, user words
+  verbatim. Pick the Orchestrator agent in Nova to use it.
 - **specialist sub-agents** (`agents.json` + `agents/<key>/IDENTITY.md`):
   explorer (read-only recon) / oracle (read-only architecture advice) /
   librarian (read-only external docs & web research) / fixer (the only code
   writer) / designer (UI) / observer (visual, read-only).
   Each agent's behavior comes from its `IDENTITY.md`, its tool boundary from
   `posture` (`read_only` roles get Nova's read-only toolset automatically;
-  `full` roles get the full set). Sub-agents are declared in the main agent's
-  prompt/roster; there are no parent links.
+  `full` roles get the full set). Sub-agents are declared in the primary
+  agent's prompt/roster; there are no parent links.
 - **skills** (`skills/`): `clonedeps` (clone dependency sources for inspection),
   `codemap` (hierarchical repo maps + root atlas), `deepwork` (multi-pass
   progress + reconcile per pass), `loop-engineering` (design and monitor Nova
@@ -99,10 +100,9 @@ oh-my-nova-slim/
                                  result formatters, SEARCH/REPLACE_SCHEMA (stdlib only)
   council.py                 Multi-model deliberation helpers + COUNCIL_SCHEMA
                                  (stdlib only)
-  agents.json                  Six agent declarations (AgentSpec fields)
+  agents.json                  Seven agent declarations (primary orchestrator + six subagents)
   edit_rescue.py               Whitespace/indentation rescue for edit oldString (stdlib only)
-  agents/<key>/IDENTITY.md     Seed identities: duty/trigger/off-limits/evidence format
-  orchestration.md             Main-agent orchestration playbook + six iron laws
+  agents/<key>/IDENTITY.md     Seed identities: orchestrator playbook + specialist duty/trigger/evidence
   skills/*/SKILL.md            clonedeps, codemap, deepwork, loop-engineering,
                                  oh-my-nova-slim, reflect, simplify, step-back,
                                  verification-planning, worktrees

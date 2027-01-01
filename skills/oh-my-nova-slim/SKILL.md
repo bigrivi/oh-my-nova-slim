@@ -16,10 +16,10 @@ friction into a safe config change.
 
 | Path | Purpose |
 |---|---|
-| `$NOVA_HOME/plugins/oh-my-nova-slim/` | Installed plugin package (`plugin.toml`, `plugin.py`, `agents.json`, `agents/`, `skills/`, `orchestration.md`, helper modules) |
+| `$NOVA_HOME/plugins/oh-my-nova-slim/` | Installed plugin package (`plugin.toml`, `plugin.py`, `agents.json`, `agents/`, `skills/`, helper modules) |
 | `$NOVA_HOME/config.json` | Nova core config: `providers`, `orchestration_profiles`, `disabled_plugins`, `plugin_settings.<plugin>`, `mcp_servers` |
 | `$NOVA_HOME/.plugin-secrets.json` | Sensitive plugin settings (`{plugin: {key: value}}`, 0600) |
-| `$NOVA_HOME/agents/<key>/IDENTITY.md` | Seeded specialist identity (editable; seeded only when missing) |
+| `$NOVA_HOME/agents/<key>/IDENTITY.md` | Seeded agent identity — `orchestrator` (primary) and six specialists (editable; seeded only when missing) |
 | `$NOVA_HOME/skills/` | User skills (merged with plugin skills) |
 | `$NOVA_HOME/tui.json` | TUI plugins (for example the logo-pulse plugin) |
 | `$NOVA_HOME/nova.db` | Agents, sessions, messages, plan steps |
@@ -59,8 +59,11 @@ tier for the whole roster:
   never receive dispatch tools (`delegate_to_agent` / `message_subagent`).
 - Sub-agents are declared in the main agent's prompt/roster (no parent links),
   so the orchestrator can delegate to them and see them in the roster.
-- `orchestration.md` is the orchestrator playbook (lane rules, six iron laws,
-  plan protocol, worktrees). Edit the plugin copy or append a project rule.
+- `agents/orchestrator/IDENTITY.md` is the orchestrator playbook (lane rules,
+  six iron laws, plan protocol, worktrees); the six specialists live under
+  `agents/<key>/IDENTITY.md`. The orchestrator is a separate `primary` agent —
+  Nova's own `main` agent is not modified. Edit the plugin copy or append a
+  project rule; new sessions pick up changes.
 
 ## Skills, hooks and tools
 

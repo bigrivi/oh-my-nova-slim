@@ -1,47 +1,61 @@
 {
-  "_note": "AgentSpec roster for the Nova plugin loader (consumed by plugin.py). Each agent's behavior comes from agents/<key>/IDENTITY.md, its tool boundary comes from posture (read_only roles get Nova's read-only toolset automatically; full roles get the full set), and sub-agents are declared in the main agent's prompt/roster; there are no parent links. Model choice is intentionally absent: Nova v1 has no preset routing, so the user picks the model when selecting an agent (see docs/nova-gaps.md gap 2).",
+  "_note": "AgentSpec roster for the Nova plugin loader (consumed by plugin.py). The orchestrator is a primary agent seeded as its own definition; the six specialists are subagents declared in the orchestrator prompt/roster; there are no parent links. Nova's own main agent is untouched. Each agent's behavior comes from agents/<key>/IDENTITY.md, its tool boundary from posture (read_only roles get Nova's read-only toolset automatically; full roles get the full set), and mode selects primary vs subagent.",
   "agents": [
+    {
+      "key": "orchestrator",
+      "name": "Orchestrator",
+      "description": "Primary orchestration agent: plans lanes, dispatches the six specialists, reconciles evidence, and verifies the final result; does not write code itself.",
+      "posture": "full",
+      "tools": null,
+      "mode": "primary"
+    },
     {
       "key": "explorer",
       "name": "Explorer",
       "description": "Read-only recon: quickly map code structure and call chains before acting; evidence out, no code, no verdicts.",
       "posture": "read_only",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     },
     {
       "key": "oracle",
       "name": "Oracle",
       "description": "Read-only architecture advice: weigh options and risks on explorer evidence; advice out, no code, no fresh recon beyond verification.",
       "posture": "read_only",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     },
     {
       "key": "fixer",
       "name": "Fixer",
       "description": "The only code writer: edit exactly per brief and verify with tests; never dispatch sub-tasks, escalate on out-of-scope findings.",
       "posture": "full",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     },
     {
       "key": "designer",
       "name": "Designer",
       "description": "UI ownership and implementation: interface layer only, never business logic or data layers; never dispatch sub-tasks.",
       "posture": "full",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     },
     {
       "key": "observer",
       "name": "Observer",
       "description": "Visual read-only acceptance: judge rendered output and screenshots item by item; change nothing.",
       "posture": "read_only",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     },
     {
       "key": "librarian",
       "name": "Librarian",
       "description": "Read-only external research: official docs, API references, version behavior and web findings with citations.",
       "posture": "read_only",
-      "tools": null
+      "tools": null,
+      "mode": "subagent"
     }
   ]
 }

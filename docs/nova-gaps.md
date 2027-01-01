@@ -15,7 +15,7 @@
   PromptSection`) with `register_agent / register_skill / register_prompt_section`.
 - **Impact on this repo**: none remaining — this repo is now a plugin package:
   `plugin.toml` (name/version/enabled) + `plugin.py` (`def register(ctx)`)
-  declares the orchestrator prompt section, the six specialists, and the ten
+  declares the primary orchestrator, the six specialist subagents, and the ten
   skills, and Nova calls it on load.
 - **Current state**: install with `nova plugins install oh-my-nova-slim`
   (or `cp -r` manually), then restart Nova and open a new session.
@@ -93,7 +93,7 @@
   host.
 - **Current state**: covered by this plugin — `write_scope.py`
   (`find_write_conflict` + `LANES_SCHEMA`) plus the `delegate_lanes` tool
-  registered in `plugin.py`; `orchestration.md` step 2 prefers it over issuing
+  registered in `plugin.py`; `agents/orchestrator/IDENTITY.md` step 2 prefers it over issuing
   multiple `delegate_to_agent` calls in the same turn; `todo_write` tracks
   each lane's progress.
 
