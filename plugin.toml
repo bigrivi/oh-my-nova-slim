@@ -1,17 +1,7 @@
 name = "oh-my-nova-slim"
-version = "0.1.0"
+version = "0.2.0"
 enabled = true
 
-[[contributions.ui]]
-id = "subagent-board"
-client = "both"
-slot = "gui-right-panel"
-order = 50
-kind = "task-board"
-
-[[contributions.ui]]
-id = "subagent-board"
-client = "tui"
-slot = "sidebar-panel"
-order = 50
-kind = "task-board"
+[entrypoints]
+gui = "gui/index.tsx"
+tui = "tui/index.ts"

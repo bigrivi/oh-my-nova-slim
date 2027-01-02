@@ -406,6 +406,17 @@ def load_agents(path: str | Path) -> list[dict]:
     return data["agents"]
 
 
+def _load_subagent_board():
+    """Load subagent_board.py by path, following this package's other loaders."""
+    spec = importlib.util.spec_from_file_location(
+        "oh_my_nova_slim_subagent_board", HERE / "subagent_board.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
 def register(ctx):
     # 1. Primary orchestrator + six specialist subagents.
     for spec in load_agents(HERE / "agents.json"):
@@ -504,3 +515,27 @@ def register(ctx):
             params_schema=council.COUNCIL_SCHEMA,
         )
     )
+    board = _load_subagent_board()
+    published: dict[str, str] = {}
+
+    def subagent_board_route(request):
+        """Serve the board summary and publish retained frames on change.
+
+        GUI/TUI code panels subscribe to ``subagent-board-changed`` and
+        refetch; a retained frame also seeds clients that connect later.
+        Publishing only on payload change keeps identical polls silent.
+        """
+        payload = board.subagent_board(request)
+        session_id = payload.get("session_id") or ""
+        signature = json.dumps(payload.get("items"), sort_keys=True)
+        if session_id and published.get(session_id) != signature:
+            published[session_id] = signature
+            ctx.publish_plugin(
+                "subagent-board-changed",
+                payload,
+                session_id=session_id,
+                retained=True,
+            )
+        return payload
+
+    ctx.register_route("GET", "/subagent-board", subagent_board_route)
